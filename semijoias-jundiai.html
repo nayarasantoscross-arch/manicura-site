@@ -833,11 +833,12 @@
       return fetch(url, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
     }
 
-    Promise.allSettled([getJSON(API), getJSON(CATALOGO), getJSON(API_PV)]).then(function (res) {
+    Promise.allSettled([getJSON(API), getJSON(CATALOGO), getJSON(API_PV), getJSON("semijoias/pv-extras.json")]).then(function (res) {
       var ao_vivo = res[0].status === "fulfilled" ? res[0].value.pecas : null;
       var snap = res[1].status === "fulfilled" ? res[1].value : [];
       var porCodigo = estado.porCodigo = {};
       snap.forEach(function (p) { porCodigo[p.codigo] = p; });
+      estado.pvExtras = res[3] && res[3].status === "fulfilled" && res[3].value ? res[3].value : {};
       estado.pv = res[2].status === "fulfilled" && res[2].value && Array.isArray(res[2].value.pecas) ? res[2].value : null; // pré-venda dez/26 (lote dez26)
 
       if (ao_vivo) {
@@ -937,7 +938,7 @@
                  preco: Number(p.preco) || 0, parcela3x: Number(p.parcela3x) || (Number(p.preco) || 0) / 3,
                  restantes: restantes, qtd: Number(p.qtd) || 0,
                  status: p.status || (restantes > 1 ? "disponivel" : restantes === 1 ? "ultimas" : "esgotado"),
-                 fotos: p.foto ? [p.foto] : (s.fotos || []) };
+                 fotos: (p.foto ? [p.foto] : (s.fotos || [])).concat((estado.pvExtras || {})[String(p.codigo)] || []) };
       });
     }
     function textoCartaoPV() {
