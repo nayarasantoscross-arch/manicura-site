@@ -285,7 +285,7 @@
      <div class="pv-barra" aria-hidden="true"><span id="pv-barra"></span></div>
      <ol class="pv-passos">
       <li><b>1</b><span>Toque em <strong>Reservar</strong> na peça que você quer.</span></li>
-      <li><b>2</b><span>Escolha o dia da retirada no salão (<span id="pv-a-partir">a partir de 23/10</span>, de segunda a sábado).</span></li>
+      <li><b>2</b><span>Escolha o dia da retirada no salão (<span id="pv-a-partir">a partir de 21/12</span>, de segunda a sábado).</span></li>
       <li><b>3</b><span>Pague só na retirada: Pix, débito ou até 3x sem juros no cartão.</span></li>
      </ol>
     </div>
@@ -717,7 +717,7 @@
      <div class="rs-campo">
       <label for="rs-data">Data de retirada no salão</label>
       <input id="rs-data" name="dataRetirada" type="date" required aria-describedby="rs-data-dica">
-      <p id="rs-data-dica" class="rs-dica">De segunda a sábado, a partir de 23/10.</p>
+      <p id="rs-data-dica" class="rs-dica">De segunda a sábado, a partir de 21/12.</p>
      </div>
      <div class="rs-hp" aria-hidden="true"><label for="rs-site">Não preencha este campo</label><input id="rs-site" name="site" type="text" tabindex="-1" autocomplete="off"></div>
      <p id="rs-erro" class="rs-erro" role="alert" aria-live="assertive"></p>
@@ -833,12 +833,12 @@
       return fetch(url, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
     }
 
-    Promise.allSettled([getJSON(API), getJSON(CATALOGO)]).then(function (res) {
+    Promise.allSettled([getJSON(API), getJSON(CATALOGO), getJSON(API_PV)]).then(function (res) {
       var ao_vivo = res[0].status === "fulfilled" ? res[0].value.pecas : null;
       var snap = res[1].status === "fulfilled" ? res[1].value : [];
       var porCodigo = estado.porCodigo = {};
       snap.forEach(function (p) { porCodigo[p.codigo] = p; });
-      estado.pv = null; // pré-venda ENCERRADA em 02/11/2026: as peças chegaram, viraram estoque e estão em Lançamentos
+      estado.pv = res[2].status === "fulfilled" && res[2].value && Array.isArray(res[2].value.pecas) ? res[2].value : null; // pré-venda dez/26 (lote dez26)
 
       if (ao_vivo) {
         estado.pecas = ao_vivo.map(function (p) {
@@ -878,7 +878,7 @@
       }
     });
 
-    var COLECOES = ["lancamentos", "essenciais", "presentes", "infantil"]; // ordem dos cartões; padrão = pré-venda (se restar peça) senão lançamentos
+    var COLECOES = ["pre-venda", "lancamentos", "essenciais", "presentes", "infantil"]; // ordem dos cartões; padrão = pré-venda (se restar peça) senão lançamentos
     function chaveColecao(nome) { return /infantil/i.test(nome || "") ? "infantil" : /presente/i.test(nome || "") ? "presentes" : /essencia/i.test(nome || "") ? "essenciais" : "lancamentos"; }
     var TEXTO_COL = {
       "pre-venda": { titulo: "Pré-venda Gift Moment", texto: "Apenas {total} peças chegando — reserve a sua antes que acabe. Retirada a partir de {data}, pagamento na retirada." },
@@ -911,7 +911,7 @@
       if (!document.getElementById("colecoes").classList.contains("hidden")) {
         document.querySelector("main h1").textContent = TEXTO_COL[c].titulo;
         document.querySelector("main header p").textContent = TEXTO_COL[c].texto
-          .replace("{total}", estado.pv && estado.pv.total ? estado.pv.total : 52).replace("{data}", dataBR(retiradaMin()).slice(0, 5));
+          .replace("{total}", estado.pv && estado.pv.total ? estado.pv.total : 83).replace("{data}", dataBR(retiradaMin()).slice(0, 5));
       }
       var pv = c === "pre-venda";
       document.getElementById("so-disponiveis").closest("div").style.display = c === "infantil" || pv ? "none" : "";
@@ -925,7 +925,7 @@
 
     // ---------- Pré-venda ----------
     function pvAberta() { return !!(estado.pv && estado.pv.restantes > 0 && estado.pv.pecas.length); }
-    function retiradaMin() { return estado.pv && /^\d{4}-\d{2}-\d{2}$/.test(estado.pv.retiradaMin) ? estado.pv.retiradaMin : "2026-10-23"; }
+    function retiradaMin() { return estado.pv && /^\d{4}-\d{2}-\d{2}$/.test(estado.pv.retiradaMin) ? estado.pv.retiradaMin : "2026-12-21"; }
     function dataBR(iso) { var d = String(iso).split("-"); return d[2] + "/" + d[1] + "/" + d[0]; }
     function isoLocal(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
     function pecasPV(pv) {
