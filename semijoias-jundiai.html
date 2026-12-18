@@ -285,7 +285,7 @@
      <div class="pv-barra" aria-hidden="true"><span id="pv-barra"></span></div>
      <ol class="pv-passos">
       <li><b>1</b><span>Toque em <strong>Reservar</strong> na peça que você quer.</span></li>
-      <li><b>2</b><span>Escolha o dia da retirada no salão (<span id="pv-a-partir">a partir de 21/12</span>, de segunda a sábado).</span></li>
+      <li><b>2</b><span>Escolha o dia da retirada no salão (<span id="pv-a-partir">de 21/12 a 23/12</span>).</span></li>
       <li><b>3</b><span>Pague só na retirada: Pix, débito ou até 3x sem juros no cartão.</span></li>
      </ol>
     </div>
@@ -717,7 +717,7 @@
      <div class="rs-campo">
       <label for="rs-data">Data de retirada no salão</label>
       <input id="rs-data" name="dataRetirada" type="date" required aria-describedby="rs-data-dica">
-      <p id="rs-data-dica" class="rs-dica">De segunda a sábado, a partir de 21/12.</p>
+      <p id="rs-data-dica" class="rs-dica">Retirada de 21/12 a 23/12.</p>
      </div>
      <div class="rs-hp" aria-hidden="true"><label for="rs-site">Não preencha este campo</label><input id="rs-site" name="site" type="text" tabindex="-1" autocomplete="off"></div>
      <p id="rs-erro" class="rs-erro" role="alert" aria-live="assertive"></p>
@@ -882,7 +882,7 @@
     var COLECOES = ["pre-venda", "lancamentos", "essenciais", "presentes", "infantil"]; // ordem dos cartões; padrão = pré-venda (se restar peça) senão lançamentos
     function chaveColecao(nome) { return /infantil/i.test(nome || "") ? "infantil" : /presente/i.test(nome || "") ? "presentes" : /essencia/i.test(nome || "") ? "essenciais" : "lancamentos"; }
     var TEXTO_COL = {
-      "pre-venda": { titulo: "Pré-venda Gift Moment", texto: "Apenas {total} peças chegando — reserve a sua antes que acabe. Retirada a partir de {data}, pagamento na retirada." },
+      "pre-venda": { titulo: "Pré-venda Gift Moment", texto: "Presente de Natal, ou um presente para você: {total} peças chegando, muitas com 1 unidade só. Reserve sem pagar nada agora e retire de {data} a {ate}, com pagamento na retirada." },
       lancamentos: { titulo: "Lançamentos Gift Moment", texto: "Brincos, anéis, colares e pulseiras escolhidos a dedo, com banho de alta qualidade e o toque de elegância que combina com unhas bem cuidadas." },
       essenciais: { titulo: "Essenciais Gift Moment", texto: "Os clássicos que combinam com tudo: brincos, anéis, colares e pulseiras para usar todo dia, com o mesmo banho de alta qualidade." },
       presentes: { titulo: "Presentes Gift Moment", texto: "Semijoias prontas para presentear: aniversariantes do mês, quem cuida de você e quem merece ser lembrada. Embalamos para presente no salão." },
@@ -912,7 +912,7 @@
       if (!document.getElementById("colecoes").classList.contains("hidden")) {
         document.querySelector("main h1").textContent = TEXTO_COL[c].titulo;
         document.querySelector("main header p").textContent = TEXTO_COL[c].texto
-          .replace("{total}", estado.pv && estado.pv.total ? estado.pv.total : 83).replace("{data}", dataBR(retiradaMin()).slice(0, 5));
+          .replace("{total}", estado.pv && estado.pv.total ? estado.pv.total : 83).replace("{data}", dataBR(retiradaMin()).slice(0, 5)).replace("{ate}", dataBR((estado.pv && estado.pv.retiradaMax) || retiradaMin()).slice(0, 5));
       }
       var pv = c === "pre-venda";
       document.getElementById("so-disponiveis").closest("div").style.display = c === "infantil" || pv ? "none" : "";
@@ -954,7 +954,7 @@
         ? "Restam <strong>" + r + "</strong> de " + t + " peças" + (t - r > 0 ? " · " + (t - r) + " já reservadas" : "")
         : "<strong>Todas as " + t + " peças foram reservadas!</strong>";
       document.getElementById("pv-barra").style.width = (t ? Math.round((t - r) / t * 100) : 0) + "%";
-      document.getElementById("pv-a-partir").textContent = "a partir de " + dataBR(retiradaMin()).slice(0, 5);
+      document.getElementById("pv-a-partir").textContent = "de " + dataBR(retiradaMin()).slice(0, 5) + " a " + dataBR((estado.pv && estado.pv.retiradaMax) || retiradaMin()).slice(0, 5);
     }
     function atualizarPV() { // depois de reservar (ou de esgotar): relê a API e redesenha só a pré-venda
       return getJSON(API_PV).then(function (pv) {
@@ -1108,9 +1108,9 @@
     var rsSite = document.getElementById("rs-site"), rsErro = document.getElementById("rs-erro"), rsEnviar = document.getElementById("rs-enviar");
     var rsAtual = null, rsVoltar = null;
     var MSG_REDE = "Não conseguimos enviar agora. Confira a internet e toque em “Confirmar reserva” de novo — ou chame a gente no WhatsApp.";
-    function limitesData() { // mínimo = retiradaMin (ou hoje, se já passou); máximo = retiradaMin + 10 dias (mesma regra da API)
+    function limitesData() { // mínimo = retiradaMin (ou hoje, se já passou); máximo = retiradaMax da API (padrão: retiradaMin + 2 dias)
       var base = new Date(retiradaMin() + "T12:00:00"), max = new Date(base), hoje = new Date();
-      max.setDate(max.getDate() + 10); hoje.setHours(12, 0, 0, 0);
+      if (estado.pv && /^\d{4}-\d{2}-\d{2}$/.test(estado.pv.retiradaMax)) max = new Date(estado.pv.retiradaMax + "T12:00:00"); else max.setDate(max.getDate() + 2); hoje.setHours(12, 0, 0, 0);
       return { min: isoLocal(hoje > base ? hoje : base), max: isoLocal(max) };
     }
     function marcar(campo, msg) {
@@ -1139,7 +1139,7 @@
       var lim = limitesData();
       rsData.min = lim.min; rsData.max = lim.max;
       if (rsData.value && (rsData.value < lim.min || rsData.value > lim.max)) rsData.value = "";
-      document.getElementById("rs-data-dica").textContent = "De segunda a sábado, entre " + dataBR(lim.min).slice(0, 5) + " e " + dataBR(lim.max).slice(0, 5) + ".";
+      document.getElementById("rs-data-dica").textContent = "Retirada entre " + dataBR(lim.min).slice(0, 5) + " e " + dataBR(lim.max).slice(0, 5) + ".";
       rsForm.hidden = false; rsOk.hidden = true; marcar(null, "");
       rsEnviar.disabled = false; rsEnviar.textContent = "Confirmar reserva";
       rs.classList.add("aberto"); document.documentElement.style.overflow = "hidden";
